@@ -1,45 +1,63 @@
 ---
 name: revisar-cambios
-description: Revisar la rama de CampusIA antes de abrir o aprobar un PR. Úsalo cuando alguien diga "revisa mi rama", "listo para PR" o "revisa el PR de X", y siempre antes de `git push`, sobre todo con Codex o Kiro, que no ejecutan los hooks de `.claude/`. Solo lee y reporta. Comprueba lo que `npm test` y los hooks no ven: migraciones renombradas o borradas, tests debilitados, SQL interpolado, HTML sin `esc()`, dependencias nuevas y skills sin registrar.
+description: >-
+  Revisar los cambios locales o un PR de CampusIA antes de entregar, hacer push,
+  abrir o aprobar un PR. Úsalo para "revisa mi rama", "listo para PR" o
+  "revisa el PR de X". Solo lee, verifica y reporta: comprueba las reglas de
+  CLAUDE.md, la evidencia de entrega del README y lo que pueden pasar por alto
+  los tests y hooks.
 ---
 # Skill: revisar cambios antes del PR
 
-Solo lee y reporta. No corrige: un arreglo exige un test en rojo antes (`CLAUDE.md`, flujo TDD). Para arreglar usa `bugfix-tdd`, `nueva-migracion` o `nuevo-endpoint`. Las reglas de arquitectura no se repiten aquí: las ejecuta `npm test`.
+Lee `CLAUDE.md` para las reglas, `README.md` §4 para la definición de terminado, `memory.md` para el flujo del equipo y `docs/tareas/` para los criterios de la tarea. Solo inspecciona, ejecuta las verificaciones de la revisión y reporta: no edites, prepares cambios, hagas commit, cambies de rama ni actualices referencias.
 
-**Cómo escribir los comandos:** solo `git` y `npm`, con comillas simples y un comando por línea. PowerShell 5.1 no tiene `&&`, y `grep` o `Select-String` no existen en todos los sistemas. `git diff --name-only -G'patrón'` lista los archivos del diff cuyo cambio contiene el patrón. Es una pista, no una prueba: abre cada archivo y lee solo las líneas `+`.
+## 1. Fija el alcance
 
-## 1. Alcance
-1. `git status --short`. Si hay cambios sin commit, haz commit antes: `main...HEAD` no los ve.
-2. `git diff --name-status main...HEAD`. Si `main` local está viejo, haz `git fetch origin` y usa `origin/main`.
-3. Esperado: solo archivos de la tarea. Aviso, no falla: hay cambios en `src/` sin cambios en `tests/`.
+- Empieza con `git status --short`. Anota la rama base y la revisión que se entrega. Para un PR existente usa su base real y su revisión o SHA; no asumas que son `main` y `HEAD`. Para una rama local usa la base acordada para la tarea (`main` en el flujo habitual) y `HEAD`.
+- Obtén el punto común con `git merge-base '<base>' '<revisión>'`. Sustituye los marcadores por referencias reales en cada comando. Si falta una referencia o no se puede confirmar que es la correcta, marca el alcance como **Pendiente** y limita los hallazgos a lo que sí revisaste.
+- **PR:** usa `git diff --find-renames '<punto-común>' '<revisión>' --` para revisar lo que se entrega. Agrega `--name-status` a `git diff` si necesitas listar primero los archivos.
+- **Cambios locales:** usa `git diff --find-renames '<punto-común>' --` para comparar el estado actual de los archivos rastreados con el punto común. Revisa también `git diff --cached --` y `git diff --` para distinguir lo preparado de lo no preparado, incluso si se contrarrestan. Lista los archivos nuevos con `git ls-files --others --exclude-standard` y léelos por separado: no salen en esos diffs.
+- Conserva ese mismo alcance para todos los filtros del paso 3. Si aparecen archivos ajenos a la tarea, señálalos; si cambia el comportamiento en `src/` sin cambios en tests, pide evidencia de regresión y decide si falta un requisito. Para un PR no mezcles los cambios locales con el diff que se entrega.
 
-## 2. Suite completa
-`npm test`. El hook `run-arch-tests.js` solo corre `test:arch` y solo tras editar `src/` o `tests/`; editar `public/` no dispara la regla de emojis. Si algo falla, reporta el primer `✖` y detén la revisión.
-No uses `npm start` (no termina) ni `npm run db:reset` (borra la base local).
+## 2. Verifica la suite completa
 
-## 3. Lo que ningún test ni hook ve
-| Qué | Comando | Es falla si |
-|---|---|---|
-| Migraciones | `git diff --name-status --diff-filter=MDR main...HEAD -- src/database/migrations` | Hay cualquier salida. Solo vale `A`; incluye renombres. `protect-files.js` solo ve `Edit\|Write\|MultiEdit` (`settings.json:31`), no `git mv` ni Codex/Kiro |
-| Tests borrados | `git diff --name-only --diff-filter=D main...HEAD -- tests` | Hay salida |
-| Aserciones quitadas | `git diff --numstat main...HEAD -- tests` | La 2.ª columna es mayor que 0 y en ese archivo se quitó un `it(` o `assert` sin reemplazo |
-| Tests saltados | `git diff --name-only -G'skip\|todo\|only' main...HEAD -- tests` | Hay salida. La regla de `architecture.test.js:112` solo ve `it.skip(` y `{ skip: true`; no ve `{ skip: 'wip' }`, `it.todo(` ni `t.skip()` |
-| Regla de arquitectura aflojada | `git diff --name-only main...HEAD -- tests/architecture` | Aviso: ese archivo se excluye de la regla de `.only/.skip` (línea 111). El PR debe explicar el cambio |
-| SQL interpolado | `git diff --name-only -G'\$\{' main...HEAD -- 'src/domains/*/repository.js'` | En las líneas `+` se interpola un valor del usuario. Interpolar constantes del código (`${table}`, `${LIST_SQL}`) es legítimo |
-| HTML sin `esc()` | `git diff -U0 main...HEAD -- public/js` | Una línea `+` pone `${...}` en `innerHTML` sin `esc()` (`public/js/core/html.js`) |
-| Campos sensibles | `git diff --name-only -G'password_hash\|correct_index\|explanation' main...HEAD -- src` | Un `service.js` los devuelve sin `courseService.canManage` (caso T1, ver `bugfix-tdd`) |
-| `v.integer` | `git diff --name-only -G'v\.integer' main...HEAD -- src` | La regla dice "si no es válido, 400" y no hay `throw new ValidationError`. `v.integer` no lanza (`src/core/validation.js:30`) |
-| Dependencias | `git diff --name-only main...HEAD -- package.json package-lock.json` | Hay salida y la tarea no la pide (la excepción es Playwright en T5) |
+- Ejecuta `npm test` si el árbol de trabajo corresponde al alcance revisado. Para un PR que no coincide con el árbol local, usa el resultado de CI de la revisión exacta, si está disponible; si no, marca **Pendiente**. No atribuyas a un PR el resultado de otro checkout.
+- Si falla, registra la primera falla relevante y sigue con las comprobaciones que puedas hacer. Si el runner informa tests saltados o pendientes de implementación, comprueba cuáles son. El hook `run-arch-tests.js` ejecuta solo `test:arch` tras editar `src/` o `tests/`; no sustituye la suite completa.
+- Para verificar el arranque, pide o consulta la evidencia de `npm start`. La revisión no deja un servidor corriendo ni usa `npm run db:reset`.
 
-## 4. Registro y PR
-- Si el diff agrega una skill en `.claude/skills/`: `git grep -c 'nombre-skill' -- CLAUDE.md AGENTS.md .kiro/steering/campusia.md` debe dar 1 o más en los tres archivos. Si falta uno, Codex o Kiro no la ven.
-- El PR trae lo de `memory.md`, sección "Qué lleva cada PR": qué y por qué, tests en rojo y en verde, skills y hooks usados, evidencia. Otra persona revisa; nadie aprueba su propio PR.
+## 3. Revisa cambios que la suite puede pasar por alto
 
-## 5. Informe
-Tabla `regla | OK / Falla / Aviso | archivo:línea | arreglo sugerido`. Veredicto "listo para PR" solo si el paso 2 pasa y el paso 3 no tiene fallas. Si la revisión enseñó algo reutilizable, propón una fila en la Bitácora de `memory.md`.
+En los comandos del paso 1 puedes añadir `-G'patrón'` antes de las referencias y rutas después de `--`. Usa comillas simples y un comando por línea (también en PowerShell 5.1). Una coincidencia solo orienta: lee las líneas añadidas, las eliminadas y el contexto; revisa los archivos nuevos por separado.
 
-## Errores comunes
-- Dar OK solo porque `npm test` pasó: no ve migraciones renombradas, tests borrados ni SQL interpolado.
-- Reportar sin `archivo:línea`.
-- Corregir en vez de reportar.
-- Revisar sin hacer commit: `main...HEAD` ignora lo que no está commiteado.
+- Para tests: `-G'(skip|todo|only)'`.
+- Para SQL: `-G'\$\{'` localiza interpolaciones, no concatenaciones.
+- Para campos sensibles: `-G'(password_hash|correct_index|explanation)'`.
+
+| Qué | Qué verificar |
+|---|---|
+| Migraciones | Usa `--name-status --find-renames` con `src/database/migrations/`. Solo se admiten migraciones nuevas. Editar, borrar, renombrar o reemplazar una existente bloquea la entrega, aunque la suite corra sobre una base vacía. |
+| Cobertura y arquitectura | Lee el diff de `tests/`, incluido `tests/architecture/`, y los cambios en los scripts que seleccionan qué se ejecuta. Bloquea pérdida de cobertura o controles debilitados, incluso si no se quitó ningún `assert`. Un test movido no es una falla si sigue ejecutándose y conserva la cobertura; si cambió una regla de producto, verifica el reemplazo y su explicación en el PR. |
+| Tests desactivados | Revisa `tests/` y los specs de navegador. Confirma si hay `.skip`, `.todo`, `.only` u opciones equivalentes que impiden ejecutar pruebas; una palabra en un título, una coincidencia eliminada o un uso ajeno al runner no bloquea. |
+| SQL | Revisa los repositorios, incluidas las concatenaciones. Los valores del usuario van como parámetros; una constante SQL controlada por el código puede interpolarse. |
+| HTML y URLs | Revisa en `public/js/` de dónde salen los datos que llegan a `innerHTML`, incluso a través de variables o helpers. Los datos externos deben escaparse con `esc()` o pasar por un helper adecuado como `md()`. El SVG generado por `icon()` no necesita `esc()`. Los enlaces externos deben validar el esquema `http(s)` además de escapar el atributo. |
+| Campos sensibles | Sigue el dato hasta la respuesta, incluyendo objetos propagados con `...`. `password_hash` nunca se devuelve; `correct_index` y `explanation` solo se muestran a quien gestiona el curso o, para el estudiante, en el resultado de un intento enviado. |
+| Validación | Si el criterio exige un 400 ante un entero inválido, revisa los usos nuevos de `v.integer()` (`src/core/validation.js`): devuelve un valor por defecto o acota, así que hace falta una validación estricta. |
+| Dependencias | Revisa `package.json` y `package-lock.json`. Bloquea dependencias no solicitadas; Playwright está previsto para T5. Cambiar un script no equivale a agregar una dependencia. |
+| Skills nuevas | Revisa nombre y descripción de activación en `.claude/skills/<nombre>/SKILL.md`, el registro en `CLAUDE.md` y, si corresponde, los listados de `AGENTS.md` y `.kiro/steering/campusia.md`. Un nombre en esos archivos no demuestra que la herramienta cargue la skill. |
+
+## 4. Comprueba la entrega del README
+
+- El PR o resumen explica **qué cambió y por qué**, qué tests se agregaron o cambiaron y por qué fallaban antes, qué skills, hooks o herramientas se usaron o crearon, y adjunta una captura u otra evidencia de la funcionalidad.
+- Para cambios de comportamiento, pide evidencia del **rojo por la razón esperada** y del **verde después del cambio**. Una suite verde en la revisión demuestra el resultado actual, no que hubo TDD.
+- Comprueba la evidencia de que `npm start` arrancó sin errores y de la prueba manual en navegador con el rol correspondiente cuando hay funcionalidad de usuario. Si una comprobación no aplica al tipo de cambio, indica por qué.
+- Revisa los criterios y evidencias específicos de la tarea. En T2, `docs/tareas/T2-harness.md` pide transcripción o captura del hook de protección bloqueando, del hook de arquitectura reportando un error y de una skill en uso. El equipo requiere una revisión por otra persona antes del merge; nadie aprueba su propio PR.
+
+## 5. Informa el resultado
+
+Indica base, revisión, si se incluyeron cambios locales y resultado de `npm test`. Para cada hallazgo usa `regla | OK / Falla / Aviso / Pendiente | archivo:línea o evidencia | acción sugerida`.
+
+- **Falla:** incumplimiento confirmado; la entrega está bloqueada.
+- **Pendiente:** falta acceso o evidencia para verificar un requisito aplicable; la entrega todavía no está lista.
+- **Aviso:** observación que no bloquea. **OK:** requisito verificado.
+
+Da «listo para PR» solo si la suite está en verde para el alcance revisado y no quedan fallas ni pendientes obligatorios. Si la revisión enseñó algo reutilizable, propón una fila en la Bitácora de `memory.md`.
