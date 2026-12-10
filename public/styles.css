@@ -246,3 +246,17 @@ th { background: var(--bg); font-size: .8rem; text-transform: uppercase; letter-
 .check.plain { border: none; color: var(--muted); }
 a.back { color: var(--muted); }
 a.back:hover { color: var(--primary); }
+
+/* ---- Reseñas (T3) ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+.course-rating { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
+.course-rating .rated, .stars .on { color: var(--warn); }
+.course-rating .rated svg, .stars .on svg { fill: currentColor; }
+.stars { display: inline-flex; gap: 1px; color: var(--border); }
+.review-form { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 14px; }
+.rating-input { border: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 12px; }
+.rating-input legend { font-weight: 600; margin-bottom: 6px; }
+.rating-input label { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; cursor: pointer; }
+.review-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.review .meta { font-size: .82rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.review p { margin: 6px 0 0; white-space: pre-wrap; }

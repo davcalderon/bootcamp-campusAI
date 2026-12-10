@@ -78,16 +78,28 @@ main ──●──────────────────────
 ### Quién hace qué
 | Tarea | Responsable | Revisa | Estado |
 |---|---|---|---|
-| T1: incidente en quizzes | Alejandro | David (aprobado) | en revisión: PR #1 (falta la descripción) |
+| T1: incidente en quizzes | Alejandro | David (aprobado) | ✅ unida (PR #1) |
 | T2: harness (skills, hooks) | David | | en revisión: PR #3 (se une después del #2) |
-| T3: reseñas | | | pendiente |
-| T4: progresión secuencial | | | pendiente |
-| T5: E2E con Playwright | | | pendiente |
+| Extra: sesión al recargar | Alejandro | David (aprobado) | en revisión: PR #4 (se une después del #3) |
+| T3: reseñas | David | | en curso: `tarea/3-resenas` |
+| T4: progresión secuencial | Alejandro | | en curso |
+| T5: E2E con Playwright | Santi | | en curso |
 
 ### Orden y choques
 - El orden recomendado es T1 → T2 → T3 / T4 → T5. Cada tarea se apoya en la anterior.
-- **T3 y T4 tocan los mismos archivos** (`courses`, `learning` y las vistas del curso). Si se hacen en paralelo, avisen en el chat del equipo y hagan merge de una antes de terminar la otra.
 - T2 crea skills y hooks en `.claude/`. Quien use Codex o Kiro puede leer esas skills como documentación normal (son archivos `.md`).
+
+### Reglas para trabajar en paralelo (T3, T4 y T5 el mismo día)
+| Recurso compartido | Regla |
+|---|---|
+| Número de migración | **`002_resenas.sql` es de la T3.** T4 y T5 no necesitan migraciones; si alguien necesita una, usa `003` y lo anota aquí |
+| `public/js/views/course.js` | T3 solo agrega un `<div id="reviews">` al final de la columna izquierda y una llamada a `mountReviews` (todo lo demás vive en `views/course-reviews.js`). T4 cambia el **temario** y `firstPendingLesson`. No reformatear el archivo entero |
+| `public/js/views/learn.js` | Es de la **T4** (barra lateral, "Siguiente ›"). Si la T5 necesita mejorar la accesibilidad ahí, se coordina con Alejandro o se hace después del merge de la T4 |
+| `src/app.js` | La T3 registra el dominio `reviews`. La T4 no debería necesitar cambios (la regla vive en `learning`, que ya recibe `progressService`) |
+| `public/js/core/icons.js` | Solo la T3 lo toca (agrega `star`). `lock` ya existe |
+| `GET /api/courses/:id` | T3 agrega `course.rating_average` y `course.rating_count` (en `courses/repository.js`). T4 agrega `locked` en cada módulo (en `learning/service.js`). Son campos distintos |
+| Tests de la T5 | Con la T4, el estudiante demo tiene bloqueados los módulos 3 y 4: los specs de lección y quiz deben usar los **módulos 1 o 2**. El formulario de reseñas usa `<label for>` y `<fieldset><legend>`, así que se localiza con `getByLabel` |
+| Ritmo | Commits chicos. Cada ~1 h: `git fetch` y `git merge origin/main` en tu rama. Orden de merge al final: **T3 → T4 → T5** |
 
 ---
 
@@ -110,12 +122,14 @@ Aquí va lo que el próximo compañero (o agente) necesita saber. Pocas filas y 
 |---|---|---|---|
 | 2026-12-10 | David | Memoria del equipo en `memory.md`, independiente de la herramienta | Usamos Claude, Codex y Kiro; un archivo en el repo lo leen todos sin instalar nada |
 | 2026-12-10 | Equipo | Los skills viven en `.claude/skills/<nombre>/SKILL.md` (con frontmatter `name` y `description`) | Es donde Claude Code los detecta solo; Codex y Kiro los leen como `.md` normales vía `AGENTS.md` y `.kiro/steering/`. El de Santi pasa a `bugfix-tdd` en la T2 |
+| 2026-12-10 | David | Hooks de Claude Code escritos en Node, con tests en `tests/unit/hooks.test.js` | Funcionan igual en Windows, Mac y Linux, y la T2 exige TDD también para el tooling. Codex y Kiro no los ejecutan: corran `npm run test:arch` a mano |
 | 2026-12-10 | David | Engram queda para después | Ninguna tarea lo exige y suma instalación en 3 PCs; lo retomamos cuando estemos cómodos con git y PRs |
 
 ### Descubrimientos
 | Fecha | Quién | Qué descubrimos | Dónde |
 |---|---|---|---|
-| | | | |
+| 2026-12-10 | David | Desde PowerShell 5.1, el texto que se le pasa a `node` por tubería (`"..." \| node script.js`) puede llegar con BOM y romper `JSON.parse`. Los hooks lo toleran; los hooks reales los ejecuta Claude Code vía bash, donde no pasa | `.claude/hooks/` |
+| 2026-12-10 | David | `v.integer()` de `core/validation.js` **no lanza error**: devuelve `fallback` o acota al rango. Para "si no es entero de 1 a 5 → 400" (T3) hay que validar estricto en `schemas.js` | `src/core/validation.js` |
 
 ---
 
