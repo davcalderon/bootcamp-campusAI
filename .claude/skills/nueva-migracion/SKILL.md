@@ -36,11 +36,16 @@ description: Cambiar el esquema de la base de datos de CampusIA (crear una tabla
    - [ ] Para **agregar una columna** a una tabla existente: `ALTER TABLE x ADD COLUMN y TEXT NOT NULL DEFAULT '';` (SQLite exige `DEFAULT` si es `NOT NULL`).
 4. **Tests:** `npm test` incluye `migrator.test.js` → "las migraciones reales del proyecto aplican sobre una base vacía". Si tu SQL tiene un error, falla ahí. Los tests usan `:memory:`, así que no tocan `data/`.
 5. **Datos demo** (si la tarea los necesita): agrégalos en `src/database/seed/`, no en la migración.
-6. **Verifica en tu base local.** En PowerShell 5.1 no existe `&&`:
+6. **Verifica el arranque con una base temporal**, sin tocar `data/`. El servidor crea la base, aplica todas las migraciones y carga los datos demo al arrancar:
    ```
-   npm run db:reset; npm start
+   # Bash / Git Bash
+   DB_PATH=/ruta/temporal/prueba.db PORT=3100 npm run serve
+   # PowerShell 5.1 (no existe VAR=x cmd)
+   $env:DB_PATH="$env:TEMP\prueba.db"; $env:PORT=3100; npm run serve
    ```
-   `db:reset` borra `data/lms.db`, y al arrancar se recrea con todas las migraciones y los datos demo.
+   Si arranca sin el error "La migración … fue modificada", está bien. Detenlo con `Ctrl + C` y borra el archivo temporal.
+
+   `npm run db:reset` **borra tu base local** (`data/lms.db`). CLAUDE.md exige **preguntar antes** de ejecutarlo (el permiso en `.claude/settings.json` está en `ask`). Un agente **no** lo corre por su cuenta: lo propone y espera a que la persona lo autorice.
 
 ## Si alguien pide "edita la 001"
-No la edites. Explica que tiene checksum y crea `00N_…` con el `ALTER TABLE` o el `CREATE TABLE` equivalente. Si en **tu** máquina ya la editaste por error: revierte el archivo (`git checkout -- src/database/migrations/001_esquema_inicial.sql`) y, si no hay nada que conservar, `npm run db:reset`.
+No la edites. Explica que tiene checksum y crea `00N_…` con el `ALTER TABLE` o el `CREATE TABLE` equivalente. Si en **tu** máquina ya la editaste por error: revierte el archivo (`git checkout -- src/database/migrations/001_esquema_inicial.sql`) y, si no hay nada que conservar, **pregunta** a la persona si quiere ejecutar `npm run db:reset` (borra su base local). No lo ejecutes sin su autorización explícita.
