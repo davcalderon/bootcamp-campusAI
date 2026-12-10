@@ -13,19 +13,20 @@ description: Corregir un bug o incidente reportado en CampusIA (ticket de soport
 
 ## Procedimiento
 
-1. **Entiende la regla esperada.** Busca en `CLAUDE.md` → "Reglas de negocio" cómo *debería* comportarse el sistema. Si el reporte contradice esa regla, el bug está en el código. Si la regla cambió, no es un bug: es un cambio de regla (como la Tarea 4).
-2. **Recorre el flujo de punta a punta** antes de cambiar nada: frontend (`public/js/views/…`) → `router.js` → `service.js` → `repository.js`. Ubica en qué capa se rompe la regla. Casi siempre es el **servicio**, porque ahí viven las reglas.
+1. **Entiende la regla esperada.** Contrasta el reporte con `CLAUDE.md` → "Reglas de negocio" y con las pruebas existentes. Si producto cambió la regla, trátalo como un cambio de comportamiento (como la Tarea 4). Revisa la rama y los PR abiertos: si el arreglo ya existe, verifícalo en su rama en lugar de duplicarlo.
+2. **Recorre el flujo afectado** antes de cambiar nada: desde `public/js/main.js` o la vista (`public/js/views/…`) hasta `router.js` → `service.js` → `repository.js`, solo si el síntoma llega al servidor. Identifica en qué capa se incumple el comportamiento esperado.
 3. **Rojo: escribe el test de regresión primero.**
    - Endpoint, permisos o rol: `tests/integration/<dominio>.test.js` con `startTestApp()` y las factories de `tests/helpers/factories.js` (`createUser(app, { role })`, `createCourse(instructor, { lessons, quizzes, responsibilities })`, `enroll`, `completeContent`, `question(indiceCorrecto)`).
    - Función pura: `tests/unit/` (ver `progress-and-certificates.test.js`, que usa repos falsos).
+   - Arranque o UI: comprueba un resultado visible, como la navegación que se muestra al recargar. `tests/e2e/` usa HTTP y no ejecuta el JavaScript de la SPA; para probar el arranque sin dependencias nuevas, toma `tests/unit/frontend-session.test.js` como referencia. Comprueba el flujo afectado en el navegador si está disponible.
    - **Nombre según el comportamiento**: `'el estudiante que abre un quiz no recibe la respuesta correcta'`, nunca `'bug 482'`.
-   - Agrega también un test de **lo que ya funciona y no debe romperse** (pasa desde el inicio).
+   - Si existe un comportamiento relacionado que deba conservarse, comprueba que su prueba pasa desde el inicio; agrega una si falta cobertura.
    - Ejecuta solo ese archivo y **confirma que falla por la razón correcta**, no por un error de sintaxis o de import:
-     `node --disable-warning=ExperimentalWarning --test tests/integration/<dominio>.test.js`
+     `node --disable-warning=ExperimentalWarning --test --test-reporter=spec tests/unit/frontend-session.test.js` (sustituye la ruta por la de tu regresión).
    - Guarda la salida en rojo: el PR la pide.
 4. **Verde: cambio mínimo.** Arregla en la capa correcta, sin "aprovechar" para refactorizar otras cosas. Reutiliza los permisos existentes (`courseService.canManage` / `assertCanManage` / `assertCanAccess` / `getVisibleCourse`) en vez de duplicarlos.
-5. **Suite completa:** `npm test` en verde. El hook de arquitectura ya avisa si rompiste una capa.
-6. **PR** en la rama `tarea/N-descripcion` con: causa raíz en 1–2 frases, test en rojo antes y en verde después, y por qué el arreglo es mínimo. Si aprendiste algo útil, agrégalo a la Bitácora de `memory.md`.
+5. **Verifica el verde:** vuelve a ejecutar el archivo de la regresión y luego `npm test`. Si tu herramienta no ejecuta los hooks de Claude Code, corre `npm run test:arch` después de editar `src/` o `tests/`.
+6. **PR** en la rama que corresponda según `memory.md` (`tarea/N-descripcion` para tareas numeradas, `chore/` para mantenimiento). Incluye causa raíz en 1–2 frases, test en rojo antes y en verde después, y por qué el arreglo es mínimo. Si aprendiste algo útil, agrégalo a la Bitácora de `memory.md`.
 
 ## Patrones de bugs frecuentes (y dónde mirar)
 
@@ -44,7 +45,7 @@ description: Corregir un bug o incidente reportado en CampusIA (ticket de soport
 - *Causa raíz:* en `src/domains/learning/service.js`, `toQuestionDto` copiaba siempre esos campos y `getLesson` lo usaba sin mirar el rol.
 - *Regla:* las respuestas correctas solo se envían a quien **gestiona** el curso, o al estudiante **después** de responder (en `results` de `POST /api/lessons/:id/quiz`).
 - *Tests:* el estudiante no las recibe; el instructor y el admin sí; después de responder, `results` sigue trayéndolas.
-- *Arreglo:* en `getLesson`, omitir esos campos salvo si `this.courses.canManage(user, course)`. `submitQuiz` no se toca.
+- *Arreglo:* en `getLesson`, omitir esos campos salvo si `this.courses.canManage(user, course)`. El resultado del intento conserva la retroalimentación.
 
 **Ticket #487 (calificación).** 7/10 (70 %) salía reprobado.
 - *Causa raíz:* `const passed = score > this.passScore;` (con `passScore = 70`, `70 > 70` es `false`).

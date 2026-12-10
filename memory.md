@@ -118,6 +118,8 @@ Aquí va lo que el próximo compañero (o agente) necesita saber. Pocas filas y 
 |---|---|---|---|
 | 2026-12-10 | David | Desde PowerShell 5.1, el texto que se le pasa a `node` por tubería (`"..." \| node script.js`) puede llegar con BOM y romper `JSON.parse`. Los hooks lo toleran; los hooks reales los ejecuta Claude Code vía bash, donde no pasa | `.claude/hooks/` |
 | 2026-12-10 | David | `v.integer()` de `core/validation.js` **no lanza error**: devuelve `fallback` o acota al rango. Para "si no es entero de 1 a 5 → 400" (T3) hay que validar estricto en `schemas.js` | `src/core/validation.js` |
+| 2026-12-10 | Alejandro | En T1, la visibilidad de la clave depende de **gestionar ese curso**, no solo del rol. El límite de aprobación incluye el puntaje exacto; la retroalimentación del intento sigue disponible | `src/domains/learning/service.js`, `tests/integration/learning.test.js` ([PR #1](https://github.com/davcalderon/bootcamp-campusAI/pull/1)) |
+| 2026-12-10 | Alejandro | Si la sesión parece perderse al recargar, revisa que `main.js` llegue a consultar `/api/me`: el `catch` de arranque también ocultaba un `ReferenceError` por un import faltante. Servir el HTML con éxito no verifica la ejecución de la SPA | `public/js/main.js`, `tests/unit/frontend-session.test.js` |
 
 ---
 
