@@ -1,0 +1,21 @@
+{
+  "name": "campusia-lms",
+  "version": "1.0.0",
+  "description": "LMS tipo MOOC: cursos, lecciones, quizzes, progreso, responsabilidades post-ruta y certificados",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "npm run check && npm run serve",
+    "serve": "node --disable-warning=ExperimentalWarning src/server.js",
+    "check": "npm test",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec \"tests/**/*.test.js\"",
+    "test:unit": "node --disable-warning=ExperimentalWarning --test \"tests/unit/**/*.test.js\"",
+    "test:integration": "node --disable-warning=ExperimentalWarning --test \"tests/integration/**/*.test.js\"",
+    "test:arch": "node --disable-warning=ExperimentalWarning --test \"tests/architecture/**/*.test.js\"",
+    "test:e2e": "node --disable-warning=ExperimentalWarning --test \"tests/e2e/**/*.test.js\"",
+    "db:reset": "node scripts/reset-db.js"
+  }
+}
