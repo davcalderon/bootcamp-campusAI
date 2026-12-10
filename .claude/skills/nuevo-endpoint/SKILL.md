@@ -57,6 +57,12 @@ Helpers reales:
 | Id inválido (`/api/.../abc`) | 400 |
 | Cada validación de entrada (vacío, fuera de rango, tipo incorrecto, muy largo) | 400 |
 
+**Casos que no aplican:** en un endpoint **público** (por ejemplo `GET /api/courses/:id/reviews`), 401 y 403 no existen. Pruébalo **sin sesión** (200) y deja escrito en el test o en el PR por qué faltan esas filas, para que nadie piense que se olvidaron. Lo que sí aplica siempre: curso no publicado → 404 (usa `getVisibleCourse(user, id)`, que acepta `user` null).
+
+**Crear o actualizar con el mismo `PUT`** (como `PUT /api/courses/:id/reviews/me`): el servicio devuelve `{ created, item }` y el router hace `ctx.status = created ? 201 : 200`. Testea las dos llamadas seguidas (201 y luego 200) y que el conteo **no** se duplique; respáldalo con un `UNIQUE` en la migración.
+
+**Datos de otros usuarios:** si la respuesta lista cosas de varios usuarios, devuelve el nombre (`u.name AS author`) y nunca `email` ni `user_id`. Agrega un test con `assert.doesNotMatch(JSON.stringify(body), /@/)`.
+
 Corre el archivo y **confirma que falla por la razón correcta** (por ejemplo, 404 de "ruta inexistente"):
 `node --disable-warning=ExperimentalWarning --test tests/integration/<dominio>.test.js`
 
@@ -106,7 +112,10 @@ export function registerXRoutes(router, { xService }) {
 - Íconos con `icon('nombre', tamaño)` de `js/core/icons.js` (si falta, agrégalo ahí). **Nada de emojis**: el test de arquitectura lo revisa.
 - Colores solo con variables CSS de `:root` en `public/styles.css`.
 
+**Para no chocar con otra rama:** si una vista ya la está editando otra persona (por ejemplo `course.js`), pon tu sección en un archivo nuevo (como `views/course-reviews.js`, que exporta `mountReviews(root, opts)`) y en la vista original agrega solo un contenedor `<div id="...">` y una llamada. Los formularios deben ser accesibles: `<label for>` + `id` en cada campo y `<fieldset><legend>` en los grupos de radios, porque los tests de Playwright (T5) localizan por label.
+
 ## 8. Cierre
 - `npm test` completo en verde y `npm start` levanta. Prueba a mano en el navegador con cada rol.
+- Prueba contra el servidor real **sin tocar `data/`**: arráncalo con una base aparte, por ejemplo `DB_PATH=<carpeta temporal>/prueba.db PORT=3100 node src/server.js` (en PowerShell: `$env:DB_PATH='...'; $env:PORT=3100; npm run serve`). Para completar quizzes en una prueba de humo, pide la clave como admin (`GET /api/lessons/:id`, que sí incluye `correct_index` para quien gestiona el curso).
 - Ningún archivo de `src/` supera 300 líneas.
 - PR: qué y por qué, los tests que fallaban antes y la evidencia. Si el skill te faltó en algo, **mejóralo** en el mismo PR.

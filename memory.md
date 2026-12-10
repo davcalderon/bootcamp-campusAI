@@ -78,16 +78,28 @@ main ──●──────────────────────
 ### Quién hace qué
 | Tarea | Responsable | Revisa | Estado |
 |---|---|---|---|
-| T1: incidente en quizzes | Alejandro | David (aprobado) | en revisión: PR #1 (falta la descripción) |
+| T1: incidente en quizzes | Alejandro | David (aprobado) | ✅ unida (PR #1) |
 | T2: harness (skills, hooks) | David | | en revisión: PR #3 (se une después del #2) |
-| T3: reseñas | | | pendiente |
-| T4: progresión secuencial | | | pendiente |
-| T5: E2E con Playwright | | | pendiente |
+| Extra: sesión al recargar | Alejandro | David (aprobado) | en revisión: PR #4 (se une después del #3) |
+| T3: reseñas | David | | en curso: `tarea/3-resenas` |
+| T4: progresión secuencial | Alejandro | | en curso |
+| T5: E2E con Playwright | Santi | | en curso |
 
 ### Orden y choques
 - El orden recomendado es T1 → T2 → T3 / T4 → T5. Cada tarea se apoya en la anterior.
-- **T3 y T4 tocan los mismos archivos** (`courses`, `learning` y las vistas del curso). Si se hacen en paralelo, avisen en el chat del equipo y hagan merge de una antes de terminar la otra.
 - T2 crea skills y hooks en `.claude/`. Quien use Codex o Kiro puede leer esas skills como documentación normal (son archivos `.md`).
+
+### Reglas para trabajar en paralelo (T3, T4 y T5 el mismo día)
+| Recurso compartido | Regla |
+|---|---|
+| Número de migración | **`002_resenas.sql` es de la T3.** T4 y T5 no necesitan migraciones; si alguien necesita una, usa `003` y lo anota aquí |
+| `public/js/views/course.js` | T3 solo agrega un `<div id="reviews">` al final de la columna izquierda y una llamada a `mountReviews` (todo lo demás vive en `views/course-reviews.js`). T4 cambia el **temario** y `firstPendingLesson`. No reformatear el archivo entero |
+| `public/js/views/learn.js` | Es de la **T4** (barra lateral, "Siguiente ›"). Si la T5 necesita mejorar la accesibilidad ahí, se coordina con Alejandro o se hace después del merge de la T4 |
+| `src/app.js` | La T3 registra el dominio `reviews`. La T4 no debería necesitar cambios (la regla vive en `learning`, que ya recibe `progressService`) |
+| `public/js/core/icons.js` | Solo la T3 lo toca (agrega `star`). `lock` ya existe |
+| `GET /api/courses/:id` | T3 agrega `course.rating_average` y `course.rating_count` (en `courses/repository.js`). T4 agrega `locked` en cada módulo (en `learning/service.js`). Son campos distintos |
+| Tests de la T5 | Con la T4, el estudiante demo tiene bloqueados los módulos 3 y 4: los specs de lección y quiz deben usar los **módulos 1 o 2**. El formulario de reseñas usa `<label for>` y `<fieldset><legend>`, así que se localiza con `getByLabel` |
+| Ritmo | Commits chicos. Cada ~1 h: `git fetch` y `git merge origin/main` en tu rama. Orden de merge al final: **T3 → T4 → T5** |
 
 ---
 
