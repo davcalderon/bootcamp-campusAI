@@ -98,6 +98,9 @@ main ──●──────────────────────
 - **Tarea 5:** los specs de Playwright se llaman `*.spec.js`, nunca `*.test.js`. Si no, el runner de Node intenta correrlos.
 - **Windows / PowerShell 5.1:** no existe `&&`. Usa `;` o corre los comandos uno por uno. `npm run db:reset; npm start` funciona.
 - **Puerto 3000 ocupado:** en PowerShell, `$env:PORT=3001; npm start`.
+- **PRs apilados: cambia la base ANTES de borrar la rama.** Si el PR B apunta a la rama del PR A (por ejemplo, #3 → `chore/memoria-equipo`), al unir A con "Delete branch" GitHub **cierra B** en vez de reapuntarlo (nos pasó el 2026-12-10). Orden correcto: (1) une A **sin** borrar su rama; (2) en B, "Edit" → cambia la base a `main` (o `gh pr edit B --base main`); (3) recién entonces borra la rama de A. Si ya se cerró: vuelve a subir la rama borrada, reabre B y cámbiale la base.
+- **No puedes aprobar tus propios PRs.** GitHub no lo permite: la aprobación la da otro compañero. `main` no está protegida, así que técnicamente se puede unir sin aprobación; la regla del equipo es esperarla (salvo acuerdo en el chat para PRs de solo documentación).
+- **`npm run db:reset` borra tu base local.** Un agente debe **preguntar** antes de correrlo (CLAUDE.md y el `ask` de `.claude/settings.json`). Para verificar migraciones o probar la app sin tocar `data/`, arranca con una base temporal: `$env:DB_PATH="$env:TEMP\prueba.db"; $env:PORT=3100; npm run serve` (en Bash: `DB_PATH=/tmp/prueba.db PORT=3100 npm run serve`).
 
 ---
 
@@ -110,12 +113,26 @@ Aquí va lo que el próximo compañero (o agente) necesita saber. Pocas filas y 
 |---|---|---|---|
 | 2026-12-10 | David | Memoria del equipo en `memory.md`, independiente de la herramienta | Usamos Claude, Codex y Kiro; un archivo en el repo lo leen todos sin instalar nada |
 | 2026-12-10 | Equipo | Los skills viven en `.claude/skills/<nombre>/SKILL.md` (con frontmatter `name` y `description`) | Es donde Claude Code los detecta solo; Codex y Kiro los leen como `.md` normales vía `AGENTS.md` y `.kiro/steering/`. El de Santi pasa a `bugfix-tdd` en la T2 |
+| 2026-12-10 | David | Hooks de Claude Code escritos en Node, con tests en `tests/unit/hooks.test.js` | Funcionan igual en Windows, Mac y Linux, y la T2 exige TDD también para el tooling. Codex y Kiro no los ejecutan: corran `npm run test:arch` a mano |
 | 2026-12-10 | David | Engram queda para después | Ninguna tarea lo exige y suma instalación en 3 PCs; lo retomamos cuando estemos cómodos con git y PRs |
 
 ### Descubrimientos
 | Fecha | Quién | Qué descubrimos | Dónde |
 |---|---|---|---|
-| | | | |
+| 2026-12-10 | David | Desde PowerShell 5.1, el texto que se le pasa a `node` por tubería (`"..." \| node script.js`) puede llegar con BOM y romper `JSON.parse`. Los hooks lo toleran; los hooks reales los ejecuta Claude Code vía bash, donde no pasa | `.claude/hooks/` |
+| 2026-12-10 | David | `v.integer()` de `core/validation.js` **no lanza error**: devuelve `fallback` o acota al rango. Para "si no es entero de 1 a 5 → 400" (T3) hay que validar estricto en `schemas.js` | `src/core/validation.js` |
+
+---
+
+### Lecciones de las revisiones
+Lo que aprendimos de los errores que atraparon las revisiones de PR. Léelo antes de empezar una tarea.
+
+| Fecha | Quién | Lección | Dónde |
+|---|---|---|---|
+| 2026-12-10 | David + Alejandro | **TDD solo prueba lo que se te ocurrió probar.** Los tests de la T3 salieron verdes, pero seguían *mi interpretación* ("inscrito y terminó") y no el enunciado ("**Estudiante** elegible", en la columna "Quién" de la tabla de la API). Lección: **antes de escribir tests, haz una lista de requisitos copiando el enunciado frase por frase** (tablas incluidas) y escribe un test por cada una. Antes de abrir el PR, pasa el skill `revisar-cambios` | PR #5, revisión de Alejandro |
+| 2026-12-10 | David + Alejandro | **Una regla en dos lugares se desincroniza.** La regla "¿quién puede reseñar?" vive en el servidor y en la página; al corregir una, la otra quedó mal. Lección: el servidor decide siempre; si la interfaz necesita la misma regla, sácala a una **función pura con tests** (como `canReview` en `public/js/core/reviews.js`) y, al corregir, **suma** condiciones en vez de reemplazarlas | PR #5, `f5cc009` |
+| 2026-12-10 | David + Alejandro | **Un skill no puede contradecir a `CLAUDE.md`.** `nueva-migracion` mandaba a correr `db:reset` sin preguntar. Al escribir o revisar un skill, compara cada comando con las secciones "Permisos" y "Qué NO hacer" | PR #3, `b8d448e` |
+| 2026-12-10 | Equipo | **La revisión humana sí atrapa lo que la IA no ve.** Alejandro encontró 3 problemas que los 220+ tests no veían, porque probó en el navegador y leyó el enunciado línea por línea. Revisar un PR = correr `npm test` **y** probar a mano **y** comparar con el enunciado | PRs #3 y #5 |
 
 ---
 
