@@ -85,6 +85,25 @@ describe('reviews (reseñas y calificaciones)', () => {
     assert.equal(res.body.error, 'Completa el curso para calificarlo');
   });
 
+  it('solo un estudiante puede reseñar: un admin inscrito que terminó el curso recibe 403', async () => {
+    const { courseId } = await createCourse(instructor);
+    const admin = await createUser(app, { role: 'admin' });
+    await enroll(admin, courseId);
+    await completeContent(admin, courseId);
+    const res = await review(admin, courseId, { rating: 5 });
+    assert.equal(res.status, 403);
+    assert.equal(res.body.error, 'Solo los estudiantes pueden calificar cursos');
+    assert.equal((await app.client().get(`/api/courses/${courseId}/reviews`)).body.count, 0);
+  });
+
+  it('un instructor que terminó el curso de otro instructor tampoco puede reseñarlo (403)', async () => {
+    const { courseId } = await createCourse(instructor);
+    const otherInstructor = await createUser(app, { role: 'instructor' });
+    await enroll(otherInstructor, courseId);
+    await completeContent(otherInstructor, courseId);
+    assert.equal((await review(otherInstructor, courseId, { rating: 5 })).status, 403);
+  });
+
   it('el instructor no puede reseñar su propio curso (403)', async () => {
     const { courseId } = await createCourse(instructor);
     assert.equal((await review(instructor, courseId, { rating: 5 })).status, 403);

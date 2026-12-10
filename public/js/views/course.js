@@ -71,7 +71,7 @@ export async function viewCourse(id) {
         ${d.enrolled && !d.certificate ? '<button class="linkish small" id="unenroll" style="color:var(--muted)">Cancelar inscripción</button>' : ''}
       </aside>
     </div>`;
-  mountReviews(qs('#reviews'), { courseId: c.id, eligible: !!d.progress?.finished && c.instructor_id !== session.user?.id, canManage: d.canManage });
+  mountReviews(qs('#reviews'), { courseId: c.id, eligible: session.user?.role === 'student' && !!d.progress?.finished, canManage: d.canManage });
   const en = qs('#enroll');
   if (en) en.onclick = async () => {
     await api('POST', `/api/courses/${c.id}/enroll`); toast('¡Inscripción exitosa!');

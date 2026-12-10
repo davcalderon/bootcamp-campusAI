@@ -1,6 +1,6 @@
 /**
- * Reseñas y calificaciones de cursos. Solo reseña quien está inscrito y
- * terminó el 100 % del contenido; el instructor no reseña su propio curso.
+ * Reseñas y calificaciones de cursos. Solo reseña un estudiante (rol student)
+ * inscrito que terminó el 100 % del contenido; el instructor no reseña su propio curso.
  * Modera (borra cualquier reseña) quien gestiona el curso.
  */
 import { ForbiddenError, NotFoundError } from '../../core/errors.js';
@@ -40,6 +40,7 @@ export class ReviewService {
   upsertMine(user, courseId, body) {
     const course = this.courses.getVisibleCourse(user, courseId);
     if (course.instructor_id === user.id) throw new ForbiddenError('No puedes calificar tu propio curso');
+    if (user.role !== 'student') throw new ForbiddenError('Solo los estudiantes pueden calificar cursos');
     const finished = this.progress.isEnrolled(user.id, course.id) && this.progress.contentProgress(user.id, course.id).finished;
     if (!finished) throw new ForbiddenError('Completa el curso para calificarlo');
 
