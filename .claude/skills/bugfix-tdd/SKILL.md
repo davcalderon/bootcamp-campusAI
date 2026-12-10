@@ -1,111 +1,55 @@
-# Skill: Depurar incidentes de quiz
+---
+name: bugfix-tdd
+description: Corregir un bug o incidente reportado en CampusIA (ticket de soporte, comportamiento incorrecto, fuga de datos, error de cálculo o de permisos) con TDD de regresión. Úsalo cuando alguien reporte que algo "no funciona como debería", antes de tocar el código.
+---
 
-> Skill del equipo CampusIA. Es un archivo `.md` legible por cualquier agente (Claude,
-> Codex, Kiro) y por cualquier persona. Las reglas duras del repo están en
-> [`CLAUDE.md`](../../CLAUDE.md); el contexto del equipo, en [`memory.md`](../../memory.md).
+# Skill: corregir un bug con TDD de regresión
 
-## Cuándo usar esta skill
+> Autor original: Santi (skill "depurar incidentes de quiz", Tarea 1), generalizado en la Tarea 2.
+> Es un `.md` que pueden leer Claude, Codex, Kiro y cualquier persona. Las reglas duras están en
+> `CLAUDE.md` y el contexto del equipo en `memory.md`.
 
-Úsala ante un incidente reportado sobre los **quizzes** de CampusIA, sobre todo cuando el
-síntoma sea uno de estos dos patrones (o se les parezca):
+**Regla de oro: no adivines la causa. Reprodúcela con un test que falle y después arréglala con el cambio mínimo.**
 
-- **Fuga de información por rol:** un recurso devuelve campos sensibles a quien no debería
-  verlos todavía (por ejemplo, la respuesta correcta de un quiz *antes* de responder).
-- **Error de límite (off-by-one) en una regla de negocio:** una comparación usa `>` donde
-  la regla dice "≥" (o al revés), y justo en el borde el resultado es el contrario al
-  esperado (por ejemplo, 70 % debería aprobar y reprueba).
+## Procedimiento
 
-No adivines la causa: esta skill te lleva a **reproducir primero** y arreglar con el
-**cambio mínimo** que respete la arquitectura, siguiendo TDD de regresión.
+1. **Entiende la regla esperada.** Busca en `CLAUDE.md` → "Reglas de negocio" cómo *debería* comportarse el sistema. Si el reporte contradice esa regla, el bug está en el código. Si la regla cambió, no es un bug: es un cambio de regla (como la Tarea 4).
+2. **Recorre el flujo de punta a punta** antes de cambiar nada: frontend (`public/js/views/…`) → `router.js` → `service.js` → `repository.js`. Ubica en qué capa se rompe la regla. Casi siempre es el **servicio**, porque ahí viven las reglas.
+3. **Rojo: escribe el test de regresión primero.**
+   - Endpoint, permisos o rol: `tests/integration/<dominio>.test.js` con `startTestApp()` y las factories de `tests/helpers/factories.js` (`createUser(app, { role })`, `createCourse(instructor, { lessons, quizzes, responsibilities })`, `enroll`, `completeContent`, `question(indiceCorrecto)`).
+   - Función pura: `tests/unit/` (ver `progress-and-certificates.test.js`, que usa repos falsos).
+   - **Nombre según el comportamiento**: `'el estudiante que abre un quiz no recibe la respuesta correcta'`, nunca `'bug 482'`.
+   - Agrega también un test de **lo que ya funciona y no debe romperse** (pasa desde el inicio).
+   - Ejecuta solo ese archivo y **confirma que falla por la razón correcta**, no por un error de sintaxis o de import:
+     `node --disable-warning=ExperimentalWarning --test tests/integration/<dominio>.test.js`
+   - Guarda la salida en rojo: el PR la pide.
+4. **Verde: cambio mínimo.** Arregla en la capa correcta, sin "aprovechar" para refactorizar otras cosas. Reutiliza los permisos existentes (`courseService.canManage` / `assertCanManage` / `assertCanAccess` / `getVisibleCourse`) en vez de duplicarlos.
+5. **Suite completa:** `npm test` en verde. El hook de arquitectura ya avisa si rompiste una capa.
+6. **PR** en la rama `tarea/N-descripcion` con: causa raíz en 1–2 frases, test en rojo antes y en verde después, y por qué el arreglo es mínimo. Si aprendiste algo útil, agrégalo a la Bitácora de `memory.md`.
 
-## Qué aprendió el equipo (incidente T1)
+## Patrones de bugs frecuentes (y dónde mirar)
 
-Dos tickets el mismo día, ambos de quizzes:
+| Síntoma | Patrón | Dónde vive el arreglo |
+|---|---|---|
+| Un rol ve datos que no debería | **Fuga por rol**: un DTO copia campos sensibles sin mirar quién pide | `service.js`: decide qué campos expone según `canManage` o según el estado. El repositorio devuelve todo y no filtra por rol |
+| Justo en el límite el resultado es al revés | **Off-by-one**: `>` donde la regla dice "≥" (o `<` por "≤") | La comparación en el servicio. Testea **los dos lados** del borde |
+| 403 donde debería ser 404 (o al revés) | Orden de las verificaciones | Un curso no publicado es 404 para quien no lo gestiona (`getVisibleCourse`) |
+| Un 500 en lugar de un 400 | El servicio lanza un `Error` genérico | Lanza `ValidationError` / `ForbiddenError` / `NotFoundError` / `ConflictError` de `core/errors.js` |
 
-1. **Ticket #482 (Seguridad).** Al abrir un quiz, la respuesta HTTP de `GET /api/lessons/:id`
-   incluía `correct_index` y `explanation` de cada pregunta **antes de responder**.
-   Cualquiera aprobaba leyendo la pestaña *Red* del navegador.
-   - **Causa raíz:** en `src/domains/learning/service.js`, el DTO `toQuestionDto` copiaba
-     siempre `correct_index` y `explanation`, y `getLesson` lo usaba sin mirar el rol.
-   - **Regla violada** (`CLAUDE.md` §"Reglas de negocio"): las respuestas correctas de un
-     quiz solo se envían a quien **gestiona** el curso, o al estudiante **después** de
-     responder (en el resultado del intento).
+**Antes de ocultar un campo en una ruta**, confirma si otra ruta lo expone a propósito (por ejemplo, el resultado del intento del quiz) y protégela con un test.
 
-2. **Ticket #487 (Calificación).** Un 70 % (7 de 10) salía **reprobado**, contra la política
-   de aprobar con "≥ 70 %".
-   - **Causa raíz:** en `submitQuiz`, `const passed = score > this.passScore;` usa `>` en
-     lugar de `>=`. Con `passScore = 70`, `70 > 70` es `false`.
-   - **Regla violada:** "Un quiz se aprueba con puntaje **≥ `quizPassScore` (70 %)**".
+## Ejemplo resuelto: incidente de quizzes (Tarea 1)
 
-## El flujo de un quiz de punta a punta
+**Ticket #482 (seguridad).** Al abrir un quiz, `GET /api/lessons/:id` devolvía `correct_index` y `explanation` **antes de responder**.
+- *Causa raíz:* en `src/domains/learning/service.js`, `toQuestionDto` copiaba siempre esos campos y `getLesson` lo usaba sin mirar el rol.
+- *Regla:* las respuestas correctas solo se envían a quien **gestiona** el curso, o al estudiante **después** de responder (en `results` de `POST /api/lessons/:id/quiz`).
+- *Tests:* el estudiante no las recibe; el instructor y el admin sí; después de responder, `results` sigue trayéndolas.
+- *Arreglo:* en `getLesson`, omitir esos campos salvo si `this.courses.canManage(user, course)`. `submitQuiz` no se toca.
 
-Repásalo antes de tocar nada. Las capas (`CLAUDE.md`): `router` (HTTP) → `service`
-(reglas) → `repository` (SQL) → frontend sin build.
+**Ticket #487 (calificación).** 7/10 (70 %) salía reprobado.
+- *Causa raíz:* `const passed = score > this.passScore;` (con `passScore = 70`, `70 > 70` es `false`).
+- *Regla:* se aprueba con **≥ `quizPassScore`** (`src/config.js`, 70).
+- *Tests:* 7/10 aprueba y 6/10 reprueba (10 × `question(0)`, respondiendo 7 o 6 ceros).
+- *Arreglo:* `score >= this.passScore`.
 
-### A. Abrir el quiz (ver las preguntas, sin responder)
-
-1. **Frontend** `public/js/views/learn.js`: hace `GET /api/lessons/:id` y pinta cada
-   pregunta con sus `options`. La retroalimentación (marcar la opción correcta y mostrar la
-   explicación) se pinta **después**, usando `r.results` del intento, no al abrir.
-2. **Router** `src/domains/learning/router.js`:
-   `GET /api/lessons/:id → learningService.getLesson(user, id)` (protegido por `requireUser`).
-3. **Servicio** `src/domains/learning/service.js` → `getLesson`: resuelve la lección,
-   valida acceso y devuelve `questions`. **Aquí se decide qué campos ve cada rol.**
-4. **Repositorio** `src/domains/learning/repository.js` → `questions`:
-   `SELECT * FROM quiz_questions ...`; trae `correct_index` y `explanation`. El repositorio
-   **no** filtra por rol (eso es regla de negocio → va en el servicio).
-
-### B. Responder el quiz (intento y calificación)
-
-5. **Frontend**: `POST /api/lessons/:id/quiz` con `{ answers: [...] }`; usa `r.results`
-   (que **sí** incluye `correct_index` y `explanation`) para la retroalimentación.
-6. **Router**: `POST /api/lessons/:id/quiz → submitQuiz(user, id, body.answers)`.
-7. **Servicio** `submitQuiz`: valida respuestas, calcula `score`, decide `passed`, guarda el
-   intento y, si aprueba, marca la lección completada y recalcula el progreso.
-8. **Repositorio**: `insertAttempt`, `markLessonCompleted`, `attemptStats`.
-
-**Invariante clave:** `correct_index`/`explanation` solo salen por (A) a un **gestor** del
-curso (instructor dueño o admin), y por (B) a cualquiera **después** de responder.
-
-## Cómo resolver (procedimiento)
-
-Sigue TDD de regresión (`CLAUDE.md` §"Flujo TDD"). No relajes ni borres tests existentes.
-
-1. **Reproduce.** Identifica el endpoint y el rol del reporte. Para el rol usa
-   `tests/helpers/factories.js`: `createCourse(instructor, { quizzes: [{ questions: [...] }] })`
-   y `question(indiceCorrecto)`.
-2. **Rojo.** Escribe primero un test de **integración** que falle por la razón correcta, con
-   un nombre que describa el comportamiento (no "bug 482"). Guarda la salida en rojo.
-   - Fuga por rol: comprueba que el **estudiante** al abrir el quiz **no** recibe
-     `correct_index` ni `explanation`; que **instructor y admin sí**; y que tras responder
-     la retroalimentación (`results`) **sigue** llegando (no romper lo que funciona).
-   - Límite de aprobado: prueba **ambos lados** del borde: 7/10 (70 %) aprueba y
-     6/10 (60 %) reprueba.
-3. **Verde (cambio mínimo).**
-   - Fuga por rol: en `getLesson`, omite `correct_index`/`explanation` salvo que el usuario
-     pueda gestionar el curso (`this.courses.canManage(user, course)`). Deja `submitQuiz`
-     intacto: ahí la retroalimentación es correcta.
-   - Límite: cambia `score > this.passScore` por `score >= this.passScore`.
-4. **Confirma.** El test nuevo pasa y **toda** la suite sigue en verde: `npm test`.
-   (Windows/PowerShell: usa `;` en vez de `&&`.)
-5. **PR.** Para cada ticket: causa raíz en 1–2 frases, salida del test en rojo antes y en
-   verde después. Nombra la rama `tarea/1-incidente-quiz`.
-
-## Patrones generalizables (para otros incidentes)
-
-- **Filtrado de campos sensibles = regla de negocio → vive en `service.js`**, nunca en el
-  repositorio ni en el router. El repositorio devuelve todo; el servicio decide qué expone
-  según rol/estado (p. ej. "antes vs. después de responder").
-- **Bugs de borde:** cuando una regla diga "al menos / como máximo / N o más", busca la
-  comparación exacta (`>`, `>=`, `<`, `<=`) y **testea el valor del borde en ambos lados**.
-- **No rompas lo que ya funciona:** antes de ocultar un campo en una ruta, confirma por qué
-  otra ruta lo expone a propósito (aquí, `results` tras responder) y cúbrela con un test.
-
-## Archivos que suele tocar
-
-- `src/domains/learning/service.js` — reglas del quiz (`getLesson`, `submitQuiz`, DTO).
-- `src/domains/learning/repository.js` — SQL de preguntas e intentos (no filtra por rol).
-- `src/domains/learning/router.js` — rutas y guardas.
-- `public/js/views/learn.js` — render del quiz y de la retroalimentación.
-- `tests/integration/…` — tests de regresión; helpers en `tests/helpers/factories.js`.
-- `src/config.js` — `quizPassScore` (70).
+Flujo del quiz como referencia: `public/js/views/learn.js` (abre con `GET /api/lessons/:id` y responde con `POST /api/lessons/:id/quiz`; la retroalimentación sale de `results`) → `src/domains/learning/router.js` → `service.js` (`getLesson`, `submitQuiz`) → `repository.js` (`questions`, `insertAttempt`, `markLessonCompleted`).

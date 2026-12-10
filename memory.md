@@ -110,12 +110,14 @@ Aquí va lo que el próximo compañero (o agente) necesita saber. Pocas filas y 
 |---|---|---|---|
 | 2026-12-10 | David | Memoria del equipo en `memory.md`, independiente de la herramienta | Usamos Claude, Codex y Kiro; un archivo en el repo lo leen todos sin instalar nada |
 | 2026-12-10 | Equipo | Los skills viven en `.claude/skills/<nombre>/SKILL.md` (con frontmatter `name` y `description`) | Es donde Claude Code los detecta solo; Codex y Kiro los leen como `.md` normales vía `AGENTS.md` y `.kiro/steering/`. El de Santi pasa a `bugfix-tdd` en la T2 |
+| 2026-12-10 | David | Hooks de Claude Code escritos en Node, con tests en `tests/unit/hooks.test.js` | Funcionan igual en Windows, Mac y Linux, y la T2 exige TDD también para el tooling. Codex y Kiro no los ejecutan: corran `npm run test:arch` a mano |
 | 2026-12-10 | David | Engram queda para después | Ninguna tarea lo exige y suma instalación en 3 PCs; lo retomamos cuando estemos cómodos con git y PRs |
 
 ### Descubrimientos
 | Fecha | Quién | Qué descubrimos | Dónde |
 |---|---|---|---|
-| | | | |
+| 2026-12-10 | David | Desde PowerShell 5.1, el texto que se le pasa a `node` por tubería (`"..." \| node script.js`) puede llegar con BOM y romper `JSON.parse`. Los hooks lo toleran; los hooks reales los ejecuta Claude Code vía bash, donde no pasa | `.claude/hooks/` |
+| 2026-12-10 | David | `v.integer()` de `core/validation.js` **no lanza error**: devuelve `fallback` o acota al rango. Para "si no es entero de 1 a 5 → 400" (T3) hay que validar estricto en `schemas.js` | `src/core/validation.js` |
 
 ---
 

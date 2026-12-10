@@ -161,6 +161,33 @@ Si un cambio de **regla de producto** contradice un test existente, el test docu
 - Usar `console.log` en `src/`.
 - Dar una tarea por terminada sin haber corrido `npm test` completo.
 
+## Harness del equipo
+
+Todo vive en `.claude/` y se comparte por git. Los scripts de los hooks están en Node, así que funcionan en Windows, macOS y Linux, y tienen sus propios tests en `tests/unit/hooks.test.js`.
+
+### Skills (`.claude/skills/<nombre>/SKILL.md`)
+| Skill | Cuándo se usa |
+|---|---|
+| `bugfix-tdd` | Bug o incidente reportado: reproducir → test de regresión en rojo → cambio mínimo → PR con causa raíz. Incluye el caso resuelto de la Tarea 1 |
+| `nuevo-endpoint` | Endpoint o dominio nuevo: test en rojo → schemas → repository → service → router → `app.js` → frontend, con la matriz 401/403/404/400 y los helpers reales de los tests |
+| `nueva-migracion` | Cualquier cambio de esquema: `00N_snake_case.sql` nueva, con FK, índices, `ON DELETE` y verificación con `npm run db:reset` |
+
+Si usas Codex o Kiro, los skills son `.md` normales: léelos cuando la tarea encaje. Si a un skill le falta algo, mejóralo en el mismo PR.
+
+### Hooks (`.claude/settings.json` → `.claude/hooks/`)
+| Hook | Evento | Qué hace |
+|---|---|---|
+| `protect-files.js` | `PreToolUse` en `Edit\|Write\|MultiEdit` | **Bloquea** (exit 2) editar migraciones que ya existen y cualquier archivo en `data/`, y le explica a Claude qué hacer en su lugar. Crear una migración nueva sí está permitido |
+| `run-arch-tests.js` | `PostToolUse` en `Edit\|Write\|MultiEdit` | Tras editar `src/` o `tests/`, corre los tests de arquitectura (igual que `npm run test:arch`) y, si fallan, le pasa los errores a Claude sin que nadie lo pida |
+
+Los hooks se cargan al **iniciar** Claude Code: después de cambiarlos, reinicia la sesión y revísalos con `/hooks`. Codex y Kiro no ejecutan estos hooks; si usas esas herramientas, corre `npm run test:arch` tú mismo después de editar.
+
+### Permisos (`.claude/settings.json`)
+- **Permitido sin preguntar:** `npm test`, `npm run test:*`, `node --test …`, `git status`, `git diff` y `git log`.
+- **Pregunta antes:** `npm run db:reset` y `git push`.
+- **Denegado:** leer `.env` y `.env.*`, editar `data/`, borrar `data/` y `git push --force`.
+- Los permisos personales van en `.claude/settings.local.json`, que no se commitea.
+
 ## Solución de problemas
 
 - **"La migración … fue modificada después de aplicarse":** revierte el cambio en ese `.sql` y crea una migración nueva. En tu máquina, si no hay nada que conservar, `npm run db:reset`.
