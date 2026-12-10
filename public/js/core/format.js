@@ -14,6 +14,13 @@ export const STATUS = {
   approved: ['Aprobada', 'ok'],
   changes_requested: ['Requiere cambios', 'warn'],
 };
+/** "4,3 (12 reseñas)" o "Sin reseñas". */
+export const ratingText = (average, count) => (count
+  ? `${Number(average).toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} (${count} ${count === 1 ? 'reseña' : 'reseñas'})`
+  : 'Sin reseñas');
+/** Cinco estrellas; las primeras `n` rellenas. Decorativas: el número va en texto aparte. */
+export const stars = (n, size = 14) => `<span class="stars" aria-hidden="true">${[1, 2, 3, 4, 5]
+  .map((i) => `<span class="${i <= n ? 'on' : ''}">${icon('star', size)}</span>`).join('')}</span>`;
 export const ROLE_LABEL = { student: 'Estudiante', instructor: 'Instructor', admin: 'Administrador' };
 export const progressBar = (pct, ok = false) => `<div class="progress ${ok || pct >= 100 ? 'ok' : ''}"><span style="width:${Math.max(0, Math.min(100, pct))}%"></span></div>`;
 export const statusBadge = (s) => (s ? `<span class="badge ${STATUS[s][1]}">${STATUS[s][0]}</span>` : '<span class="badge gray">Sin entregar</span>');
