@@ -78,8 +78,8 @@ main ──●──────────────────────
 ### Quién hace qué
 | Tarea | Responsable | Revisa | Estado |
 |---|---|---|---|
-| T1: incidente en quizzes | | | pendiente |
-| T2: harness (skills, hooks) | | | pendiente |
+| T1: incidente en quizzes | Alejandro | | en curso |
+| T2: harness (skills, hooks) | David | | en curso |
 | T3: reseñas | | | pendiente |
 | T4: progresión secuencial | | | pendiente |
 | T5: E2E con Playwright | | | pendiente |
@@ -109,6 +109,7 @@ Aquí va lo que el próximo compañero (o agente) necesita saber. Pocas filas y 
 | Fecha | Quién | Decisión | Por qué |
 |---|---|---|---|
 | 2026-12-10 | David | Memoria del equipo en `memory.md`, independiente de la herramienta | Usamos Claude, Codex y Kiro; un archivo en el repo lo leen todos sin instalar nada |
+| 2026-12-10 | Equipo | Los skills viven en `.claude/skills/<nombre>/SKILL.md` (con frontmatter `name` y `description`) | Es donde Claude Code los detecta solo; Codex y Kiro los leen como `.md` normales vía `AGENTS.md` y `.kiro/steering/`. El de Santi pasa a `bugfix-tdd` en la T2 |
 | 2026-12-10 | David | Engram queda para después | Ninguna tarea lo exige y suma instalación en 3 PCs; lo retomamos cuando estemos cómodos con git y PRs |
 
 ### Descubrimientos
