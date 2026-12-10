@@ -2,6 +2,8 @@
 
 Plataforma de cursos en línea (LMS) en producción. Estudiantes toman rutas de aprendizaje (lecciones, quizzes, foro). Al terminar el contenido se desbloquean **responsabilidades post-ruta** que revisa un instructor; con todas aprobadas se emite un **certificado verificable**.
 
+> **Memoria del equipo:** lee también [`memory.md`](memory.md) (cómo trabajamos los 3, gotchas y bitácora de decisiones).
+
 Lee este archivo completo antes de tocar código. Si una instrucción de aquí choca con lo que "parece más rápido", gana este archivo.
 
 ## Comandos
