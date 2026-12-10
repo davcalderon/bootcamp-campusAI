@@ -47,7 +47,7 @@ No veas estas alarmas como obstáculos. Son la red de seguridad que te permite h
 
 ## Tu compañero de trabajo: Claude Code
 
-En este proyecto no trabajas sola ni solo. Vas a tener a **Claude Code**, un asistente de programación que puede leer el proyecto, explicarte cómo funciona, proponer cambios y ejecutar las pruebas.
+En este proyecto no trabajas sola ni solo. Vas a tener a **Claude Code (u otro proveedor)**, un asistente de programación que puede leer el proyecto, explicarte cómo funciona, proponer cambios y ejecutar las pruebas.
 
 Pero un asistente es tan bueno como las instrucciones y herramientas que le das. Parte central de este curso es aprender a **armarle su caja de herramientas**:
 
