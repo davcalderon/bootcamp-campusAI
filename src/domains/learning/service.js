@@ -8,12 +8,11 @@ import { ConflictError, NotFoundError, ValidationError } from '../../core/errors
 import * as v from '../../core/validation.js';
 
 /** Pregunta tal como la recibe el cliente. */
-const toQuestionDto = (q) => ({
+const toQuestionDto = (q, includeAnswer) => ({
   id: q.id,
   question: q.question,
   options: q.options,
-  correct_index: q.correct_index,
-  explanation: q.explanation,
+  ...(includeAnswer ? { correct_index: q.correct_index, explanation: q.explanation } : {}),
 });
 
 export class LearningService {
@@ -78,11 +77,12 @@ export class LearningService {
   }
 
   getLesson(user, lessonId) {
-    const { lesson } = this.#lessonForUser(user, lessonId);
+    const { lesson, course } = this.#lessonForUser(user, lessonId);
+    const canManage = this.courses.canManage(user, course);
     const stats = this.repo.attemptStats(user.id, lesson.id);
     return {
       lesson,
-      questions: this.repo.questions(lesson.id).map(toQuestionDto),
+      questions: this.repo.questions(lesson.id).map((q) => toQuestionDto(q, canManage)),
       completed: this.repo.isLessonCompleted(user.id, lesson.id),
       bestScore: stats.best,
       attempts: stats.attempts,
@@ -111,7 +111,7 @@ export class LearningService {
     const results = questions.map((q, i) => ({ correct: normalized[i] === q.correct_index, correct_index: q.correct_index, explanation: q.explanation }));
     const correct = results.filter((r) => r.correct).length;
     const score = Math.round((correct / questions.length) * 100);
-    const passed = score > this.passScore;
+    const passed = score >= this.passScore;
 
     this.repo.insertAttempt({ userId: user.id, lessonId: lesson.id, score, answers: normalized, passed });
     if (passed) {

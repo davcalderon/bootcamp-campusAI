@@ -61,6 +61,54 @@ describe('learning', () => {
     assert.equal((await student.post(`/api/lessons/${quizIds[0]}/complete`)).status, 400);
   });
 
+  for (const { actor, role, managesCourse } of [
+    { actor: 'el estudiante inscrito', role: 'student', managesCourse: false },
+    { actor: 'el instructor ajeno inscrito', role: 'instructor', managesCourse: false },
+    { actor: 'el instructor dueño', role: 'owner', managesCourse: true },
+    { actor: 'el administrador', role: 'admin', managesCourse: true },
+  ]) {
+    const visibility = managesCourse ? 'recibe' : 'no recibe';
+    it(`${actor} ${visibility} la clave al abrir el quiz`, async () => {
+      const questions = [question(1), question(2)];
+      const { courseId, quizIds } = await createCourse(instructor, { lessons: 0, quizzes: [{ questions }] });
+      const client = role === 'owner' ? instructor : await createUser(app, { role });
+      if (!managesCourse) await enroll(client, courseId);
+
+      const res = await client.get(`/api/lessons/${quizIds[0]}`);
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body.questions.map((q) => [q.question, q.options]), questions.map((q) => [q.question, q.options]));
+      res.body.questions.forEach((q, i) => {
+        for (const field of ['correct_index', 'explanation']) {
+          assert.equal(Object.hasOwn(q, field), managesCourse, `${actor} ${visibility} el campo ${field}`);
+          if (managesCourse) assert.equal(q[field], questions[i][field]);
+        }
+      });
+    });
+  }
+
+  for (const { correct, score, passed } of [
+    { correct: 7, score: 70, passed: true },
+    { correct: 6, score: 60, passed: false },
+  ]) {
+    const result = passed ? 'aprueba y completa' : 'reprueba y no completa';
+    it(`con ${score} % ${result} la lección del quiz`, async () => {
+      const questions = Array.from({ length: 10 }, () => question(0));
+      const { courseId, quizIds } = await createCourse(instructor, { lessons: 0, quizzes: [{ questions }] });
+      const student = await createUser(app);
+      await enroll(student, courseId);
+
+      const answers = questions.map((_, i) => (i < correct ? 0 : 1));
+      const res = await student.post(`/api/lessons/${quizIds[0]}/quiz`, { answers });
+      assert.equal(res.status, 200);
+      assert.equal(res.body.score, score);
+      assert.equal(res.body.passed, passed, `El resultado de aprobación con ${score} % no coincide`);
+      assert.equal(res.body.progress.finished, passed);
+      const lesson = await student.get(`/api/lessons/${quizIds[0]}`);
+      assert.equal(lesson.status, 200);
+      assert.equal(lesson.body.completed, passed);
+    });
+  }
+
   it('un quiz con todas las respuestas correctas se aprueba y cuenta como lección completada', async () => {
     const { courseId, quizIds } = await createCourse(instructor, { lessons: 0, quizzes: [{ questions: [question(1), question(2)] }] });
     const student = await createUser(app);
@@ -73,7 +121,8 @@ describe('learning', () => {
   });
 
   it('un quiz reprobado no completa la lección y devuelve la retroalimentación', async () => {
-    const { courseId, quizIds } = await createCourse(instructor, { lessons: 0, quizzes: [{ questions: [question(0), question(0), question(0)] }] });
+    const questions = [question(0), question(0), question(0)];
+    const { courseId, quizIds } = await createCourse(instructor, { lessons: 0, quizzes: [{ questions }] });
     const student = await createUser(app);
     await enroll(student, courseId);
     const res = await student.post(`/api/lessons/${quizIds[0]}/quiz`, { answers: [0, 1, 1] });
@@ -81,6 +130,7 @@ describe('learning', () => {
     assert.equal(res.body.passed, false);
     assert.deepEqual(res.body.results.map((r) => r.correct), [true, false, false]);
     assert.ok(res.body.results.every((r) => r.correct_index === 0));
+    assert.deepEqual(res.body.results.map((r) => r.explanation), questions.map((q) => q.explanation));
     const lesson = await student.get(`/api/lessons/${quizIds[0]}`);
     assert.equal(lesson.body.completed, false);
     assert.equal(lesson.body.attempts, 1);
