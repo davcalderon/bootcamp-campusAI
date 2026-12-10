@@ -104,6 +104,17 @@ describe('reviews (reseñas y calificaciones)', () => {
     assert.equal((await review(otherInstructor, courseId, { rating: 5 })).status, 403);
   });
 
+  it('el dueño del curso no lo reseña aunque un admin le cambie el rol a student (403)', async () => {
+    const owner = await createUser(app, { role: 'instructor' });
+    const { courseId } = await createCourse(owner);
+    app.db.prepare("UPDATE users SET role = 'student' WHERE id = ?").run(owner.user.id);
+    await enroll(owner, courseId);
+    await completeContent(owner, courseId);
+    const res = await review(owner, courseId, { rating: 5 });
+    assert.equal(res.status, 403);
+    assert.equal(res.body.error, 'No puedes calificar tu propio curso');
+  });
+
   it('el instructor no puede reseñar su propio curso (403)', async () => {
     const { courseId } = await createCourse(instructor);
     assert.equal((await review(instructor, courseId, { rating: 5 })).status, 403);

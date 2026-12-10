@@ -6,6 +6,7 @@ import { esc } from '../core/html.js';
 import { md } from '../core/markdown.js';
 import { session } from '../core/session.js';
 import { icon } from '../core/icons.js';
+import { canReview } from '../core/reviews.js';
 import { mountReviews } from './course-reviews.js';
 
 export function firstPendingLesson(modules) {
@@ -71,7 +72,7 @@ export async function viewCourse(id) {
         ${d.enrolled && !d.certificate ? '<button class="linkish small" id="unenroll" style="color:var(--muted)">Cancelar inscripción</button>' : ''}
       </aside>
     </div>`;
-  mountReviews(qs('#reviews'), { courseId: c.id, eligible: session.user?.role === 'student' && !!d.progress?.finished, canManage: d.canManage });
+  mountReviews(qs('#reviews'), { courseId: c.id, eligible: canReview(session.user, c, d.progress), canManage: d.canManage });
   const en = qs('#enroll');
   if (en) en.onclick = async () => {
     await api('POST', `/api/courses/${c.id}/enroll`); toast('¡Inscripción exitosa!');
