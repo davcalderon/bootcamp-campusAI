@@ -171,6 +171,7 @@ Todo vive en `.claude/` y se comparte por git. Los scripts de los hooks están e
 | `bugfix-tdd` | Bug o incidente reportado: reproducir → test de regresión en rojo → cambio mínimo → PR con causa raíz. Incluye el caso resuelto de la Tarea 1 |
 | `nuevo-endpoint` | Endpoint o dominio nuevo: test en rojo → schemas → repository → service → router → `app.js` → frontend, con la matriz 401/403/404/400 y los helpers reales de los tests |
 | `nueva-migracion` | Cualquier cambio de esquema: `00N_snake_case.sql` nueva, con FK, índices, `ON DELETE` y verificación con `npm run db:reset` |
+| `revisar-cambios` | Antes de abrir o aprobar un PR, y siempre con Codex o Kiro: revisa lo que `npm test` y los hooks no ven (migraciones renombradas, tests debilitados, SQL interpolado, HTML sin `esc()`, dependencias, skills sin registrar). Solo reporta |
 
 Si usas Codex o Kiro, los skills son `.md` normales: léelos cuando la tarea encaje. Si a un skill le falta algo, mejóralo en el mismo PR.
 

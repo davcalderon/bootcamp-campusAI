@@ -111,6 +111,7 @@ Aquí va lo que el próximo compañero (o agente) necesita saber. Pocas filas y 
 | 2026-12-10 | David | Memoria del equipo en `memory.md`, independiente de la herramienta | Usamos Claude, Codex y Kiro; un archivo en el repo lo leen todos sin instalar nada |
 | 2026-12-10 | Equipo | Los skills viven en `.claude/skills/<nombre>/SKILL.md` (con frontmatter `name` y `description`) | Es donde Claude Code los detecta solo; Codex y Kiro los leen como `.md` normales vía `AGENTS.md` y `.kiro/steering/`. El de Santi pasa a `bugfix-tdd` en la T2 |
 | 2026-12-10 | David | Hooks de Claude Code escritos en Node, con tests en `tests/unit/hooks.test.js` | Funcionan igual en Windows, Mac y Linux, y la T2 exige TDD también para el tooling. Codex y Kiro no los ejecutan: corran `npm run test:arch` a mano |
+| 2026-12-10 | Santi | Las skills nuevas se diseñan con un "consejo de LLMs" (propuestas ciegas → críticas cruzadas → síntesis) antes de escribirlas. Guía en `skills/consejo-de-llms/consejo-de-llms.md` | Una sola opinión deja huecos; el debate con roles saca casos límite y evita skills genéricas. Solo para decisiones con varias salidas razonables |
 | 2026-12-10 | David | Engram queda para después | Ninguna tarea lo exige y suma instalación en 3 PCs; lo retomamos cuando estemos cómodos con git y PRs |
 
 ### Descubrimientos
