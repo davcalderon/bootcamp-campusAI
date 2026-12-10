@@ -78,8 +78,8 @@ main ──●──────────────────────
 ### Quién hace qué
 | Tarea | Responsable | Revisa | Estado |
 |---|---|---|---|
-| T1: incidente en quizzes | Alejandro | | en curso |
-| T2: harness (skills, hooks) | David | | en curso |
+| T1: incidente en quizzes | Alejandro | David (aprobado) | en revisión: PR #1 (falta la descripción) |
+| T2: harness (skills, hooks) | David | | en revisión: PR #3 (se une después del #2) |
 | T3: reseñas | | | pendiente |
 | T4: progresión secuencial | | | pendiente |
 | T5: E2E con Playwright | | | pendiente |
